@@ -38,6 +38,12 @@ function RootLayoutNav() {
           headerShown: false,
         }}
       />
+      <Stack.Screen
+        name="report"
+        options={{
+          headerShown: false,
+        }}
+      />
     </Stack>
   );
 }

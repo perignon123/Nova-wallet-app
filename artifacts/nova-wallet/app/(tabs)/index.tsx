@@ -329,6 +329,21 @@ export default function DashboardScreen() {
           )}
         </View>
 
+        {/* ── Rapport mensuel ── */}
+        <Pressable
+          style={[styles.reportBtn, { backgroundColor: colors.card, borderColor: colors.border }]}
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); router.push("/report"); }}
+        >
+          <View style={[styles.reportIcon, { backgroundColor: colors.greenDim }]}>
+            <Feather name="bar-chart-2" size={16} color={colors.green} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.reportTitle, { color: "#fff", fontSize: fs.md }]}>Rapport mensuel</Text>
+            <Text style={[styles.reportSub, { color: colors.mutedForeground, fontSize: fs.xs }]}>Analyse détaillée · partage PDF</Text>
+          </View>
+          <Feather name="chevron-right" size={16} color={colors.mutedForeground} />
+        </Pressable>
+
         {/* ── Actions rapides ── */}
         <View style={styles.actionsRow}>
           <Pressable
@@ -439,6 +454,12 @@ const styles = StyleSheet.create({
   txNote: { fontFamily: "Inter_400Regular", marginTop: 1 },
   txAmt: { fontWeight: "700" as const, fontFamily: "Inter_700Bold" },
   emptyBox: { alignItems: "center", gap: 8, paddingVertical: 16 },
+
+  // Report button
+  reportBtn: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, borderWidth: 1 },
+  reportIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  reportTitle: { fontWeight: "600" as const, fontFamily: "Inter_600SemiBold" },
+  reportSub: { fontFamily: "Inter_400Regular", marginTop: 2 },
 
   // Actions
   actionsRow: { flexDirection: "row", gap: 8, marginBottom: 6 },
