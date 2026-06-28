@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "Nova Wallet"
+version = "1.0.0"
+id = "artifacts/nova-wallet"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 24459
+
+[services.development]
+run = "pnpm --filter @workspace/nova-wallet run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/nova-wallet", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/nova-wallet", "run", "serve" ]
+
+[services.env]
+PORT = "24459"
+BASE_PATH = "/"
