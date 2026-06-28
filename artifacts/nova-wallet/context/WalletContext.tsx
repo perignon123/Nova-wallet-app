@@ -42,11 +42,15 @@ export interface Recurring {
   note: string;
 }
 
+export type FontSize = "small" | "medium" | "large";
+
 export interface Profile {
   name: string;
   currency: "FCFA" | "EUR" | "USD" | "GBP" | "NGN" | "GHS";
   income: number;
   novaScore: number;
+  photoUri: string | null;
+  fontSize: FontSize;
 }
 
 const addDays = (n: number) => {
@@ -55,7 +59,7 @@ const addDays = (n: number) => {
   return d.toISOString().slice(0, 10);
 };
 
-const CATEGORY_COLORS: Record<string, string> = {
+export const CATEGORY_COLORS: Record<string, string> = {
   Alimentation: "#00ff88",
   Transport: "#38bdf8",
   Logement: "#c084fc",
@@ -109,6 +113,8 @@ const DEFAULT_PROFILE: Profile = {
   currency: "FCFA",
   income: 450000,
   novaScore: 74,
+  photoUri: null,
+  fontSize: "medium",
 };
 
 interface WalletContextType {
@@ -132,11 +138,25 @@ interface WalletContextType {
   totalIncome: number;
   totalExpense: number;
   totalSavings: number;
+  fs: ReturnType<typeof fontScale>;
+}
+
+export function fontScale(size: FontSize) {
+  const scales: Record<FontSize, number> = { small: 0.88, medium: 1, large: 1.18 };
+  const s = scales[size];
+  return {
+    xs: Math.round(10 * s),
+    sm: Math.round(12 * s),
+    md: Math.round(14 * s),
+    lg: Math.round(16 * s),
+    xl: Math.round(20 * s),
+    xxl: Math.round(24 * s),
+    hero: Math.round(30 * s),
+  };
 }
 
 const WalletContext = createContext<WalletContextType | null>(null);
-
-const STORAGE_KEY = "nova_wallet_data_v1";
+const STORAGE_KEY = "nova_wallet_data_v2";
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
@@ -151,7 +171,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         try {
           const data = JSON.parse(raw);
-          if (data.profile) setProfile(data.profile);
+          if (data.profile) setProfile({ ...DEFAULT_PROFILE, ...data.profile });
           if (data.transactions) setTransactions(data.transactions);
           if (data.goals) setGoals(data.goals);
           if (data.budgets) setBudgets(data.budgets);
@@ -164,20 +184,18 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!loaded) return;
-    AsyncStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ profile, transactions, goals, budgets, recurring }),
-    );
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ profile, transactions, goals, budgets, recurring }));
   }, [profile, transactions, goals, budgets, recurring, loaded]);
 
   const updateProfile = useCallback((p: Partial<Profile>) => {
     setProfile((prev) => {
       const updated = { ...prev, ...p };
-      const income = updated.income;
-      const spent = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
-      const savings = income - spent;
-      const ratio = income > 0 ? savings / income : 0;
-      updated.novaScore = Math.min(100, Math.max(0, Math.round(ratio * 100)));
+      if ("income" in p || "transactions" in p) {
+        const spent = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+        const savings = updated.income - spent;
+        const ratio = updated.income > 0 ? savings / updated.income : 0;
+        updated.novaScore = Math.min(100, Math.max(0, Math.round(ratio * 100)));
+      }
       return updated;
     });
   }, [transactions]);
@@ -186,11 +204,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     const newT: Transaction = { ...t, id: Date.now().toString() + Math.random().toString(36).substr(2, 5) };
     setTransactions((prev) => [newT, ...prev]);
     if (t.type === "expense") {
-      setBudgets((prev) =>
-        prev.map((b) =>
-          b.category === t.category ? { ...b, spent: b.spent + t.amount } : b,
-        ),
-      );
+      setBudgets((prev) => prev.map((b) => b.category === t.category ? { ...b, spent: b.spent + t.amount } : b));
     }
   }, []);
 
@@ -198,13 +212,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setTransactions((prev) => {
       const t = prev.find((x) => x.id === id);
       if (t?.type === "expense") {
-        setBudgets((b) =>
-          b.map((bd) =>
-            bd.category === t.category
-              ? { ...bd, spent: Math.max(0, bd.spent - t.amount) }
-              : bd,
-          ),
-        );
+        setBudgets((b) => b.map((bd) => bd.category === t.category ? { ...bd, spent: Math.max(0, bd.spent - t.amount) } : bd));
       }
       return prev.filter((x) => x.id !== id);
     });
@@ -242,25 +250,22 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     setRecurring((prev) => prev.filter((x) => x.id !== id));
   }, []);
 
-  const getCategoryColor = useCallback((cat: string) => {
-    return CATEGORY_COLORS[cat] ?? "#8a8a8a";
-  }, []);
+  const getCategoryColor = useCallback((cat: string) => CATEGORY_COLORS[cat] ?? "#8a8a8a", []);
 
   const totalIncome = transactions.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
   const totalExpense = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
   const totalSavings = totalIncome - totalExpense;
+  const fs = fontScale(profile.fontSize);
 
   return (
-    <WalletContext.Provider
-      value={{
-        profile, transactions, goals, budgets, recurring,
-        updateProfile, addTransaction, deleteTransaction,
-        addGoal, updateGoal, deleteGoal,
-        addBudget, updateBudget, deleteBudget,
-        toggleRecurring, deleteRecurring, getCategoryColor,
-        totalIncome, totalExpense, totalSavings,
-      }}
-    >
+    <WalletContext.Provider value={{
+      profile, transactions, goals, budgets, recurring,
+      updateProfile, addTransaction, deleteTransaction,
+      addGoal, updateGoal, deleteGoal,
+      addBudget, updateBudget, deleteBudget,
+      toggleRecurring, deleteRecurring, getCategoryColor,
+      totalIncome, totalExpense, totalSavings, fs,
+    }}>
       {children}
     </WalletContext.Provider>
   );
