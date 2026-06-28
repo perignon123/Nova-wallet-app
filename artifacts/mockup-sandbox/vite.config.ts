@@ -2,7 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
-import { mockupPreviewPlugin } from "./mockupPreviewPlugin";
+// ← Supprime l'import mockupPreviewPlugin
 
 const isReplit = process.env.REPL_ID !== undefined;
 
@@ -21,7 +21,7 @@ export default defineConfig(async () => {
   return {
     base: process.env.BASE_PATH || "/",
     plugins: [
-      ...(isReplit ? [mockupPreviewPlugin()] : []),
+      // ← mockupPreviewPlugin() supprimé complètement
       react(),
       tailwindcss(),
       ...replitPlugins,
