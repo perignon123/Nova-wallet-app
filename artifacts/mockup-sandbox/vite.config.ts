@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { mockupPreviewPlugin } from "./mockupPreviewPlugin";
 
 const isReplit = process.env.REPL_ID !== undefined;
 
@@ -19,7 +20,12 @@ export default defineConfig(async () => {
 
   return {
     base: process.env.BASE_PATH || "/",
-    plugins: [react(), tailwindcss(), ...replitPlugins],
+    plugins: [
+      ...(isReplit ? [mockupPreviewPlugin()] : []),
+      react(),
+      tailwindcss(),
+      ...replitPlugins,
+    ],
     resolve: {
       alias: {
         "@": path.resolve(import.meta.dirname, "src"),
